@@ -23,6 +23,11 @@ Vanuit `/api`: `npm ci` en daarna `npm run dev` (http://localhost:8787).
 Workers AI draait ook lokaal op Cloudflare: log eerst in met `npx wrangler login`.
 `npm test` test met een nep-AI, onder andere ongeldige AI-output.
 
+## Deployen
+
+Vanuit `/api`: `npx wrangler deploy`, daarna `npm run test:live`. Die test de live
+API en schrijft voorbeeld en resultaten naar `api/test/live-results.md` (voor de README).
+
 Wrangler staat vast op 4.158.x: vanaf 4.159 is Node >= 22.12 nodig en vanaf
 4.173 Node >= 22.19, terwijl op deze machine Node 22.9 staat.
 
