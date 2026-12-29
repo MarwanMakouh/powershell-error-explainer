@@ -29,7 +29,7 @@ Ontwerpregels staan in `DESIGN.md`, doelgroep en productfeiten in `PRODUCT.md`.
 ## Deployen
 
 Vanuit `/api`: `npx wrangler deploy`, daarna `npm run test:live`. Die test de live
-API en schrijft voorbeeld en resultaten naar `api/test/live-results.md` (voor de README).
+API en toont de resultaten als Markdown. Zet ze daarna in `TESTRESULTATEN.md`.
 
 Wrangler staat vast op 4.158.x: vanaf 4.159 is Node >= 22.12 nodig en vanaf
 4.173 Node >= 22.19, terwijl op deze machine Node 22.9 staat.

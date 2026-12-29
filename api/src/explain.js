@@ -1,6 +1,7 @@
 const MODEL = "@cf/google/gemma-4-26b-a4b-it";
 
 const AI_TIMEOUT_MS = 30_000;
+const RETRY_AFTER_MS = 7_000; // een normaal antwoord duurt 2 tot 5 seconden
 
 const SCHEMA = {
   type: "object",
@@ -80,8 +81,26 @@ async function withTimeout(promise, ms) {
   }
 }
 
-export async function explain(ai, { error, command }) {
-  const request = ai.run(MODEL, {
+// Af en toe blijft een aanroep hangen. Dan start na 7 seconden, of meteen na een
+// fout, een tweede poging. Het eerste geldige antwoord wint. Nooit meer dan twee.
+async function withRetry(attempt) {
+  const first = attempt();
+  let timer;
+  const second = new Promise((resolve) => {
+    timer = setTimeout(resolve, RETRY_AFTER_MS);
+    first.catch(resolve);
+  }).then(attempt);
+  try {
+    return await Promise.any([first, second]);
+  } catch ({ errors }) {
+    throw errors.find((err) => err instanceof InvalidAiOutputError) ?? errors[0];
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function askModel(ai, { error, command }) {
+  const result = await ai.run(MODEL, {
     messages: [
       { role: "system", content: SYSTEM_PROMPT },
       { role: "user", content: JSON.stringify({ error, command }) },
@@ -94,7 +113,9 @@ export async function explain(ai, { error, command }) {
     temperature: 0.2,
     max_completion_tokens: 800,
   });
-  const result = await withTimeout(request, AI_TIMEOUT_MS);
-
   return parseExplanation(result?.choices?.[0]?.message?.content);
+}
+
+export function explain(ai, input) {
+  return withTimeout(withRetry(() => askModel(ai, input)), AI_TIMEOUT_MS);
 }

@@ -45,7 +45,7 @@ De bezoeker wisselt tussen een PowerShell-venster en de browser en plakt tekst h
 
 ## Evidence on Hand
 
-- Echte verzoeken en antwoorden: `api/test/live-results.md`
+- Echte verzoeken en antwoorden: `TESTRESULTATEN.md`
 - Er zijn geen gebruikerscijfers, reviews of logo's. Verzin ze niet
 
 ## Product Principles

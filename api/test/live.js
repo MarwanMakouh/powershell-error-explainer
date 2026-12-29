@@ -1,7 +1,5 @@
-// Test de gedeployde API en schrijft de resultaten naar test/live-results.md.
+// Test de gedeployde API en toont de resultaten als Markdown, voor TESTRESULTATEN.md.
 // Gebruik: npm run test:live
-import { writeFileSync } from "node:fs";
-
 const API = "https://powershell-error-explainer.marwan-makouh.workers.dev";
 const ORIGIN = "https://marwanmakouh.github.io";
 
@@ -42,10 +40,9 @@ At line:1 char:13
 const rows = [];
 let failed = 0;
 
-function report(name, expected, ok, actual) {
+function report(request, expected, ok, actual) {
   if (!ok) failed++;
-  rows.push(`| ${name} | ${expected} | ${ok ? "✅" : "❌"} ${actual} |`);
-  console.log(ok ? "OK  " : "FOUT", name, "|", expected, "|", actual);
+  rows.push(`| ${request} | ${expected} | ${ok ? "✅" : "❌"} ${actual} |`);
 }
 
 async function send(path, { method = "GET", body, type = "application/json", headers = {} } = {}) {
@@ -95,19 +92,18 @@ explained.forEach((r, i) => {
     `\`POST /explain\`: ${ERRORS[i].name}`,
     "200 met summary, cause, fix, example en CORS",
     r.status === 200 && complete && r.cors,
-    `${r.status} in ${(r.ms / 1000).toFixed(1)} s`,
+    `${r.status} in ${(r.ms / 1000).toFixed(1)} s: ${d.summary ?? d.error?.code}`,
   );
-  console.log(JSON.stringify(d, null, 2));
 });
 
 const FAILURES = [
-  ["Ongeldige JSON", 400, "invalid_json", "/explain", { method: "POST", body: "{fout" }],
-  ["Lege error", 400, "missing_error", "/explain", { method: "POST", body: { error: " " } }],
-  ["Error van 2001 tekens", 400, "error_too_long", "/explain", { method: "POST", body: { error: "a".repeat(2001) } }],
-  ["Command van 501 tekens", 400, "command_too_long", "/explain", { method: "POST", body: { error: "x", command: "a".repeat(501) } }],
-  ["Onbekende route", 404, "not_found", "/bestaat-niet"],
+  ["`POST /explain` met ongeldige JSON `{fout`", 400, "invalid_json", "/explain", { method: "POST", body: "{fout" }],
+  ["`POST /explain` met een lege `error`", 400, "missing_error", "/explain", { method: "POST", body: { error: " " } }],
+  ["`POST /explain` met een `error` van 2001 tekens", 400, "error_too_long", "/explain", { method: "POST", body: { error: "a".repeat(2001) } }],
+  ["`POST /explain` met een `command` van 501 tekens", 400, "command_too_long", "/explain", { method: "POST", body: { error: "x", command: "a".repeat(501) } }],
+  ["`GET /bestaat-niet`", 404, "not_found", "/bestaat-niet"],
   ["`GET /explain`", 405, "method_not_allowed", "/explain"],
-  ["Content-Type `text/plain`", 415, "unsupported_media_type", "/explain", { method: "POST", body: "x", type: "text/plain" }],
+  ["`POST /explain` met Content-Type `text/plain`", 415, "unsupported_media_type", "/explain", { method: "POST", body: "x", type: "text/plain" }],
 ];
 for (const [name, status, code, path, options] of FAILURES) {
   const r = await send(path, options);
@@ -115,7 +111,7 @@ for (const [name, status, code, path, options] of FAILURES) {
     name,
     `${status} \`${code}\` met CORS`,
     r.status === status && r.data?.error?.code === code && isText(r.data.error.message) && r.cors,
-    `${r.status} \`${r.data?.error?.code}\``,
+    `${r.status} \`${r.data?.error?.code}\`: ${r.data?.error?.message}`,
   );
 }
 
@@ -124,7 +120,7 @@ const preflight = await send("/explain", {
   headers: { "Access-Control-Request-Method": "POST", "Access-Control-Request-Headers": "content-type" },
 });
 report(
-  "`OPTIONS /explain`",
+  "`OPTIONS /explain` (CORS-preflight)",
   "204, POST en Content-Type toegestaan",
   preflight.status === 204 &&
     preflight.cors &&
@@ -144,7 +140,7 @@ while (!limited && attempts < MAX_ATTEMPTS) {
   if (r.status === 429) limited = r;
 }
 report(
-  "Te veel requests",
+  "Veel keer `POST /explain` na elkaar",
   "429 `rate_limited` met Retry-After en CORS",
   limited?.data?.error?.code === "rate_limited" && limited.headers.get("Retry-After") === "60" && limited.cors,
   limited
@@ -153,33 +149,20 @@ report(
 );
 
 const { error, command } = ERRORS[0];
-writeFileSync(
-  new URL("./live-results.md", import.meta.url),
-  `# Live testresultaten
+console.log(`Datum: ${new Date().toISOString()}
 
-Automatisch gemaakt door \`npm run test:live\` op ${new Date().toISOString().slice(0, 10)}.
-
-API: ${API}
-
-| Test | Verwacht | Resultaat |
+| Verzoek | Verwacht | Echt resultaat |
 |---|---|---|
 ${rows.join("\n")}
 
-## Voorbeeldverzoek
+Verzoek:
 
-\`POST ${API}/explain\` met \`Content-Type: application/json\`
-
-\`\`\`json
 ${JSON.stringify({ error, command }, null, 2)}
-\`\`\`
 
-## Echt antwoord
+Antwoord:
 
-\`\`\`json
 ${JSON.stringify(explained[0].data, null, 2)}
-\`\`\`
-`,
-);
+`);
 
 console.log(failed ? `${failed} test(s) mislukt` : "Alles geslaagd");
 process.exitCode = failed ? 1 : 0;

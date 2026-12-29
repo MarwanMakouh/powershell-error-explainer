@@ -7,12 +7,15 @@ const GOOD = { summary: "Fout.", cause: "Oorzaak.", fix: ["Stap"], example: null
 
 const HANG = Symbol("AI antwoordt nooit");
 
-async function call(content, { limited = false } = {}) {
+// Een lijst geeft per poging een ander antwoord.
+async function call(contents, { limited = false } = {}) {
+  const queue = [contents].flat();
   let aiCalls = 0;
   const env = {
     RATE_LIMITER: { limit: async () => ({ success: !limited }) },
     AI: {
       run: async () => {
+        const content = queue[Math.min(aiCalls, queue.length - 1)];
         aiCalls++;
         if (content instanceof Error) throw content;
         if (content === HANG) return new Promise(() => {});
@@ -32,8 +35,9 @@ async function call(content, { limited = false } = {}) {
 }
 
 test("geldige AI-output geeft 200 en alleen de afgesproken velden", async () => {
-  const { res, body } = await call(JSON.stringify({ ...GOOD, extra: 1 }));
+  const { res, body, aiCalls } = await call(JSON.stringify({ ...GOOD, extra: 1 }));
   assert.equal(res.status, 200);
+  assert.equal(aiCalls, 1);
   assert.deepEqual(body, GOOD);
 });
 
@@ -57,7 +61,8 @@ for (const [name, content] of Object.entries(INVALID)) {
 }
 
 test("een mislukte AI-aanroep geeft 502", async () => {
-  const { res, body } = await call(new Error("stuk"));
+  const { res, body, aiCalls } = await call(new Error("stuk"));
+  assert.equal(aiCalls, 2);
   assert.equal(res.status, 502);
   assert.equal(body.error.code, "ai_unavailable");
 });
@@ -77,4 +82,23 @@ test("een AI die niet antwoordt geeft na 30 seconden 502", async (t) => {
   const { res, body } = await pending;
   assert.equal(res.status, 502);
   assert.equal(body.error.code, "ai_unavailable");
+});
+
+for (const [name, bad] of Object.entries({ "ongeldige output": "geen JSON", "een fout": new Error("stuk") })) {
+  test(`na ${name} lukt de tweede poging`, async () => {
+    const { res, body, aiCalls } = await call([bad, JSON.stringify(GOOD)]);
+    assert.equal(res.status, 200);
+    assert.deepEqual(body, GOOD);
+    assert.equal(aiCalls, 2);
+  });
+}
+
+test("een hangende eerste poging krijgt na 7 seconden een tweede", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const pending = call([HANG, JSON.stringify(GOOD)]);
+  await new Promise((resolve) => setImmediate(resolve));
+  t.mock.timers.tick(7_000);
+  const { res, aiCalls } = await pending;
+  assert.equal(res.status, 200);
+  assert.equal(aiCalls, 2);
 });
