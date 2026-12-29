@@ -20,6 +20,8 @@ De Worker moet exact `powershell-error-explainer` heten.
 ## Lokaal draaien
 
 Vanuit `/api`: `npm ci` en daarna `npm run dev` (http://localhost:8787).
+Workers AI draait ook lokaal op Cloudflare: log eerst in met `npx wrangler login`.
+`npm test` test met een nep-AI, onder andere ongeldige AI-output.
 
 Wrangler staat vast op 4.158.x: vanaf 4.159 is Node >= 22.12 nodig en vanaf
 4.173 Node >= 22.19, terwijl op deze machine Node 22.9 staat.
