@@ -32,3 +32,20 @@ Wrangler staat vast op 4.158.x: vanaf 4.159 is Node >= 22.12 nodig en vanaf
 - Beweer nooit dat iets werkt als je het niet hebt uitgevoerd
 - Commit en push naar main na elke geslaagde stap. Commit nooit secrets
 - Vraag de gebruiker alleen iets als die moet inloggen of een keuze moet maken
+
+## Commits
+
+- Auteur (lokaal in deze repo ingesteld, niet globaal): Marwan Makouh <marwan.makouh@student.ehb.be>
+- Elke commit eindigt met precies deze co-authors, helemaal onderaan, na één
+  lege regel en zonder lege regels ertussen:
+
+  ```
+  Co-authored-by: jarno-js <jarno.janssens@student.ehb.be>
+  Co-authored-by: BrendDG <brend.de.greef@student.ehb.be>
+  ```
+
+- Voeg niemand anders toe: geen Claude, geen andere tools, geen
+  "Generated with"-regels in commits of pull requests
+- Controleer na elke commit met `git log -1 --format=full` of de auteur en
+  beide co-authors kloppen, vóór het pushen
+- Herschrijf nooit commits die al gepusht zijn
