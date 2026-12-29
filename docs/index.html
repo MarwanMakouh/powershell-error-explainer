@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src https://powershell-error-explainer.marwan-makouh.workers.dev; base-uri 'none'; form-action 'none'">
+  <title>PowerShell Error Explainer</title>
+  <meta name="description" content="Plak een PowerShell-error en lees in gewoon Nederlands wat er mis is en wat je kunt doen.">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/atkinson-hyperlegible-next-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Ga naar de inhoud</a>
+
+  <header class="site-header">
+    <a class="site-name" href="./">PowerShell Error Explainer</a>
+    <nav aria-label="Hoofdmenu">
+      <a href="#api">API</a>
+      <a href="https://github.com/MarwanMakouh/powershell-error-explainer">Code op GitHub</a>
+    </nav>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <h1>Plak je PowerShell-error</h1>
+    <p class="intro">Je krijgt in gewoon Nederlands te lezen wat er mis is en wat je kunt doen.</p>
+
+    <noscript><p class="message">Deze pagina heeft JavaScript nodig. Zet het aan, of gebruik de API hieronder.</p></noscript>
+
+    <form id="form" novalidate>
+      <div class="field" id="error-field">
+        <label for="error">Foutmelding</label>
+        <p class="field-error" id="error-problem" hidden></p>
+        <textarea id="error" name="error" rows="8" required spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="error-problem privacy"></textarea>
+        <p class="count" id="error-count" hidden></p>
+      </div>
+
+      <div class="field" id="command-field">
+        <label for="command">Commando dat je uitvoerde <span class="optional">(niet verplicht)</span></label>
+        <p class="field-error" id="command-problem" hidden></p>
+        <textarea id="command" name="command" rows="2" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="command-problem"></textarea>
+        <p class="count" id="command-count" hidden></p>
+      </div>
+
+      <p class="privacy" id="privacy"><strong>Plak geen wachtwoorden, tokens of persoonsgegevens.</strong> Je tekst gaat naar een AI-model bij Cloudflare.</p>
+
+      <div class="actions">
+        <button class="button" id="submit" type="submit">Leg uit</button>
+        <button class="text-button" id="sample" type="button">Vul een voorbeeld in</button>
+      </div>
+    </form>
+
+    <p class="status" id="status" role="status"></p>
+
+    <div class="message" id="problem" role="alert" hidden>
+      <h2 id="problem-title"></h2>
+      <p id="problem-text"></p>
+    </div>
+
+    <section class="result" id="result" aria-labelledby="summary" hidden>
+      <h2 id="summary" tabindex="-1"></h2>
+
+      <h3>Oorzaak</h3>
+      <p id="cause"></p>
+
+      <h3>Wat je kunt doen</h3>
+      <ol id="fix"></ol>
+
+      <p class="disclaimer">Deze uitleg komt van een AI en kan fout zijn. Voer een commando pas uit als je weet wat het doet.</p>
+
+      <div id="example-block">
+        <h3>Commando</h3>
+        <div class="code">
+          <pre><code id="example"></code></pre>
+          <button class="copy" type="button" data-copy="example"><span>Kopieer</span><span class="visually-hidden"> het commando</span></button>
+        </div>
+      </div>
+    </section>
+
+    <section class="api" id="api" aria-labelledby="api-title" tabindex="-1">
+      <h2 id="api-title">Zelf de API gebruiken</h2>
+      <p>De website gebruikt een openbare API. Je hebt geen account nodig. Je kunt ongeveer 10 aanvragen per minuut doen.</p>
+
+      <h3>Aanvraag in PowerShell</h3>
+      <div class="code stacked">
+        <pre><code id="api-request">$uri = "https://powershell-error-explainer.marwan-makouh.workers.dev/explain"
+$body = @{
+  error   = "The term 'Get-Servce' is not recognized"
+  command = "Get-Servce -Name Spooler"
+} | ConvertTo-Json
+
+$body | Invoke-RestMethod $uri -Method Post -ContentType "application/json"</code></pre>
+        <button class="copy" type="button" data-copy="api-request"><span>Kopieer</span><span class="visually-hidden"> de aanvraag</span></button>
+      </div>
+
+      <h3>Antwoord</h3>
+      <div class="code">
+        <pre><code>{
+  "summary": "De opdracht die je hebt getypt bestaat niet.",
+  "cause": "Je hebt een typfout gemaakt in de naam van het commando. Je schreef 'Get-Servce' in plaats van 'Get-Service'.",
+  "fix": [
+    "Controleer de spelling van je commando.",
+    "Gebruik de juiste naam voor de cmdlet."
+  ],
+  "example": "Get-Service -Name Spooler"
+}</code></pre>
+      </div>
+
+      <p><code>error</code> is verplicht en mag 2000 tekens lang zijn. <code>command</code> mag je weglaten en is maximaal 500 tekens. <code>example</code> is <code>null</code> als er geen zinvol commando is.</p>
+    </section>
+
+    <p class="visually-hidden" id="copy-status" role="status"></p>
+  </main>
+
+  <footer class="site-footer">
+    <p>De <a href="https://github.com/MarwanMakouh/powershell-error-explainer">code van de site en de API</a> staat op GitHub.</p>
+  </footer>
+</body>
+</html>

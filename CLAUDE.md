@@ -23,6 +23,9 @@ Vanuit `/api`: `npm ci` en daarna `npm run dev` (http://localhost:8787).
 Workers AI draait ook lokaal op Cloudflare: log eerst in met `npx wrangler login`.
 `npm test` test met een nep-AI, onder andere ongeldige AI-output.
 
+De website: `python -m http.server 4173 --directory docs` (http://localhost:4173).
+Ontwerpregels staan in `DESIGN.md`, doelgroep en productfeiten in `PRODUCT.md`.
+
 ## Deployen
 
 Vanuit `/api`: `npx wrangler deploy`, daarna `npm run test:live`. Die test de live
